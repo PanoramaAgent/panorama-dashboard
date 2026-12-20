@@ -1,13 +1,21 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Panorama F&S — Dashboard</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%234f87ff'/><text x='16' y='23' font-family='Arial' font-size='20' font-weight='700' fill='white' text-anchor='middle'>P</text></svg>">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f87ff'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='18' fill='white' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// Aplica el tema antes de pintar para evitar parpadeo
+(function(){
+  var mode='auto';
+  try{mode=localStorage.getItem('pf_theme')||'auto';}catch(e){}
+  var dark=mode==='dark'||(mode==='auto'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+})();
+</script>
 <style>
 :root{
   --bg:#0b1120;--s1:#111827;--s2:#1a2236;--s3:#243050;--s4:#2e3d5c;
@@ -20,22 +28,43 @@
   --teal:#06b6d4;--teal-bg:rgba(6,182,212,.14);
   --mint:#34d399;--mint-bg:rgba(52,211,153,.14);
   --purple:#a78bfa;--purple-bg:rgba(167,139,250,.14);
+  --hover:rgba(255,255,255,.03);
+  --api-tx:#93c5fd;
+  --chart-grid:rgba(255,255,255,.06);--chart-tick:#64748b;
+  --tt-bg:#1a2236;--tt-bd:rgba(255,255,255,.1);--tt-title:#e8edf5;--tt-body:#94a3b8;
   --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
   --r:10px;--rs:6px;
   --sh:0 1px 4px rgba(0,0,0,.4);
 }
+[data-theme="light"]{
+  --bg:#f4f6fa;--s1:#ffffff;--s2:#f1f4f9;--s3:#e4e9f1;--s4:#d5dce8;
+  --bd:rgba(15,23,42,.08);--bd2:rgba(15,23,42,.15);
+  --tx:#0f172a;--tx2:#475569;--tx3:#64748b;
+  --blue:#2563eb;--blue-d:#1d4ed8;--blue-bg:rgba(37,99,235,.09);
+  --green:#059669;--green-bg:rgba(5,150,105,.10);
+  --red:#dc2626;--red-bg:rgba(220,38,38,.09);
+  --amber:#b45309;--amber-bg:rgba(217,119,6,.12);
+  --teal:#0e7490;--teal-bg:rgba(8,145,178,.10);
+  --mint:#047857;--mint-bg:rgba(16,185,129,.10);
+  --purple:#6d28d9;--purple-bg:rgba(124,58,237,.10);
+  --hover:rgba(15,23,42,.03);
+  --api-tx:#1e40af;
+  --chart-grid:rgba(15,23,42,.08);--chart-tick:#64748b;
+  --tt-bg:#ffffff;--tt-bd:rgba(15,23,42,.15);--tt-title:#0f172a;--tt-body:#475569;
+  --sh:0 1px 3px rgba(15,23,42,.08);
+}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--tx);font-family:var(--font);font-size:14px;min-height:100vh}
+body{background:var(--bg);color:var(--tx);font-family:var(--font);font-size:14px;min-height:100vh;transition:background .2s,color .2s}
 
 .app{max-width:1280px;margin:0 auto;padding:24px 24px 60px}
 
 /* Header */
-.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--bd)}
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--bd);gap:12px;flex-wrap:wrap}
 .hdr-l{display:flex;align-items:center;gap:12px}
 .logo{width:34px;height:34px;background:var(--blue);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:#fff;flex-shrink:0}
 .h-title{font-size:17px;font-weight:600;letter-spacing:-.2px;color:var(--tx)}
 .h-sub{font-size:11px;color:var(--tx3);margin-top:1px;font-family:var(--mono)}
-.hdr-r{display:flex;align-items:center;gap:10px}
+.hdr-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .btn-ref{background:var(--s2);border:1px solid var(--bd2);color:var(--tx2);padding:6px 14px;border-radius:var(--rs);font-size:12px;font-family:var(--font);cursor:pointer;display:flex;align-items:center;gap:5px;font-weight:500;transition:all .15s}
 .btn-ref:hover{background:var(--s3);color:var(--tx)}
 .btn-cfg{background:none;border:none;color:var(--tx3);font-size:18px;cursor:pointer;padding:4px 8px;border-radius:var(--rs);transition:color .15s;line-height:1}
@@ -45,21 +74,28 @@ body{background:var(--bg);color:var(--tx);font-family:var(--font);font-size:14px
 .dot.live{background:var(--green);animation:pulse 2s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
 
+/* Theme switch */
+.theme-sw{display:flex;align-items:center;background:var(--s2);border:1px solid var(--bd);border-radius:20px;padding:2px;gap:2px}
+.theme-sw button{background:none;border:none;color:var(--tx3);font-family:var(--font);font-size:11px;font-weight:500;padding:4px 10px;border-radius:16px;cursor:pointer;display:flex;align-items:center;gap:4px;transition:all .15s;line-height:1}
+.theme-sw button:hover{color:var(--tx2)}
+.theme-sw button.on{background:var(--s1);color:var(--tx);box-shadow:var(--sh)}
+.theme-sw svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
 /* API Panel */
-.api-panel{background:var(--blue-bg);border:1px solid rgba(79,135,255,.3);border-radius:var(--r);padding:14px 18px;margin-bottom:20px;display:none;align-items:center;gap:12px;flex-wrap:wrap}
-.api-panel p{font-size:12px;color:#93c5fd;flex:1;min-width:200px;line-height:1.6}
+.api-panel{background:var(--blue-bg);border:1px solid var(--bd2);border-radius:var(--r);padding:14px 18px;margin-bottom:20px;display:none;align-items:center;gap:12px;flex-wrap:wrap}
+.api-panel p{font-size:12px;color:var(--api-tx);flex:1;min-width:200px;line-height:1.6}
 .api-panel a{color:var(--blue)}
 .api-row{display:flex;gap:8px}
-.api-in{background:var(--s1);border:1px solid rgba(79,135,255,.4);border-radius:var(--rs);padding:6px 12px;color:var(--tx);font-family:var(--mono);font-size:12px;outline:none;width:300px}
+.api-in{background:var(--s1);border:1px solid var(--bd2);border-radius:var(--rs);padding:6px 12px;color:var(--tx);font-family:var(--mono);font-size:12px;outline:none;width:300px}
 .api-in:focus{border-color:var(--blue)}
 .api-btn{border:none;border-radius:var(--rs);padding:6px 14px;color:#fff;font-family:var(--font);font-size:12px;font-weight:500;cursor:pointer}
 
 /* Error */
-.err{background:var(--red-bg);border:1px solid rgba(239,68,68,.3);border-radius:var(--rs);padding:10px 14px;font-size:12px;color:var(--red);margin-bottom:14px;display:none}
+.err{background:var(--red-bg);border:1px solid var(--bd2);border-radius:var(--rs);padding:10px 14px;font-size:12px;color:var(--red);margin-bottom:14px;display:none}
 
 /* Tabs */
-.tabs{display:flex;gap:2px;border-bottom:1px solid var(--bd);margin-bottom:20px}
-.tab{padding:9px 18px;font-size:13px;font-weight:500;color:var(--tx3);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;border-radius:var(--rs) var(--rs) 0 0}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--bd);margin-bottom:20px;overflow-x:auto}
+.tab{padding:9px 18px;font-size:13px;font-weight:500;color:var(--tx3);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;border-radius:var(--rs) var(--rs) 0 0;white-space:nowrap}
 .tab:hover{color:var(--tx2);background:var(--s2)}
 .tab.active{color:var(--blue);border-bottom-color:var(--blue)}
 .tab-panel{display:none}
@@ -67,6 +103,7 @@ body{background:var(--bg);color:var(--tx);font-family:var(--font);font-size:14px
 
 /* KPIs */
 .kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:20px}
+@media (max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
 .kpi{background:var(--s1);border:1px solid var(--bd);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);position:relative;overflow:hidden}
 .kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
 .kpi.c-blue::before{background:var(--blue)}
@@ -99,12 +136,14 @@ body{background:var(--bg);color:var(--tx);font-family:var(--font);font-size:14px
 table{width:100%;border-collapse:collapse;font-size:12px}
 thead th{padding:8px 14px;text-align:right;font-weight:500;font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--tx3);background:var(--s2);border-bottom:1px solid var(--bd);white-space:nowrap}
 thead th:first-child,thead th.al{text-align:left}
+thead th.ac{text-align:center}
 tbody tr{border-bottom:1px solid var(--bd);transition:background .1s}
 tbody tr:last-child{border-bottom:none}
-tbody tr:hover{background:rgba(255,255,255,.02)}
+tbody tr:hover{background:var(--hover)}
 tbody tr.cur{background:var(--blue-bg)}
 td{padding:9px 14px;text-align:right;font-family:var(--mono);font-size:11px;color:var(--tx2);white-space:nowrap}
 td:first-child,td.al{text-align:left;font-family:var(--font);font-size:12px;color:var(--tx)}
+td.ac{text-align:center}
 .pos{color:var(--green);font-weight:500}
 .neg{color:var(--red);font-weight:500}
 .teal-v{color:var(--teal);font-weight:500}
@@ -113,20 +152,27 @@ td:first-child,td.al{text-align:left;font-family:var(--font);font-size:12px;colo
 /* Badges */
 .bdg{display:inline-flex;align-items:center;border-radius:4px;padding:2px 8px;font-size:10px;font-weight:500;font-family:var(--mono);white-space:nowrap}
 .bdg-gray{background:var(--s3);color:var(--tx3);border:1px solid var(--bd)}
-.bdg-blue{background:var(--blue-bg);color:var(--blue);border:1px solid rgba(79,135,255,.3)}
-.bdg-red{background:var(--red-bg);color:var(--red);border:1px solid rgba(239,68,68,.3)}
-.bdg-green{background:var(--green-bg);color:var(--green);border:1px solid rgba(16,185,129,.3)}
-.bdg-amber{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(245,158,11,.3)}
+.bdg-blue{background:var(--blue-bg);color:var(--blue);border:1px solid var(--bd2)}
+.bdg-red{background:var(--red-bg);color:var(--red);border:1px solid var(--bd2)}
+.bdg-green{background:var(--green-bg);color:var(--green);border:1px solid var(--bd2)}
+.bdg-amber{background:var(--amber-bg);color:var(--amber);border:1px solid var(--bd2)}
+
+/* Método de pago (CFDI) */
+.mp{display:inline-flex;align-items:center;justify-content:center;min-width:42px;border-radius:4px;padding:2px 8px;font-size:10px;font-weight:600;font-family:var(--mono);letter-spacing:.3px}
+.mp-ppd{background:var(--purple-bg);color:var(--purple);border:1px solid var(--bd2)}
+.mp-pue{background:var(--teal-bg);color:var(--teal);border:1px solid var(--bd2)}
+.mp-na{background:var(--s3);color:var(--tx3);border:1px solid var(--bd)}
+.mp-sum{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:11px;color:var(--tx3)}
 
 /* Category pills */
 .cat{display:inline-flex;align-items:center;border-radius:4px;padding:2px 8px;font-size:10px;font-weight:500;font-family:var(--mono)}
-.cat-nomina   {background:rgba(167,139,250,.18);color:var(--purple);border:1px solid rgba(167,139,250,.3)}
-.cat-importacion{background:var(--blue-bg);color:var(--blue);border:1px solid rgba(79,135,255,.3)}
-.cat-impuesto {background:var(--red-bg);color:var(--red);border:1px solid rgba(239,68,68,.3)}
-.cat-prestamo {background:var(--amber-bg);color:var(--amber);border:1px solid rgba(245,158,11,.3)}
-.cat-credito  {background:var(--green-bg);color:var(--green);border:1px solid rgba(16,185,129,.3)}
-.cat-bono     {background:var(--teal-bg);color:var(--teal);border:1px solid rgba(6,182,212,.3)}
-.cat-extra    {background:var(--mint-bg);color:var(--mint);border:1px solid rgba(52,211,153,.3)}
+.cat-nomina   {background:var(--purple-bg);color:var(--purple);border:1px solid var(--bd2)}
+.cat-importacion{background:var(--blue-bg);color:var(--blue);border:1px solid var(--bd2)}
+.cat-impuesto {background:var(--red-bg);color:var(--red);border:1px solid var(--bd2)}
+.cat-prestamo {background:var(--amber-bg);color:var(--amber);border:1px solid var(--bd2)}
+.cat-credito  {background:var(--green-bg);color:var(--green);border:1px solid var(--bd2)}
+.cat-bono     {background:var(--teal-bg);color:var(--teal);border:1px solid var(--bd2)}
+.cat-extra    {background:var(--mint-bg);color:var(--mint);border:1px solid var(--bd2)}
 .cat-otro     {background:var(--s3);color:var(--tx3);border:1px solid var(--bd)}
 
 .no-data{padding:28px;text-align:center;color:var(--tx3);font-size:12px}
@@ -138,9 +184,10 @@ td:first-child,td.al{text-align:left;font-family:var(--font);font-size:12px;colo
 .ap-week-dates{font-size:10px;color:var(--tx3)}
 .ap-week-total{margin-left:auto;font-size:12px;font-weight:600;color:var(--red);font-family:var(--mono)}
 .ap-week-table{background:var(--s1);border:1px solid var(--bd);border-radius:0 0 var(--r) var(--r);overflow:hidden}
-.bdg-proforma{background:rgba(245,158,11,.2);color:var(--amber);border:1px solid rgba(245,158,11,.4);padding:2px 8px;border-radius:4px;font-size:10px;font-family:var(--mono);font-weight:500}
-.bdg-pendiente{background:var(--blue-bg);color:var(--blue);border:1px solid rgba(79,135,255,.3);padding:2px 8px;border-radius:4px;font-size:10px;font-family:var(--mono)}
+.bdg-proforma{background:var(--amber-bg);color:var(--amber);border:1px solid var(--bd2);padding:2px 8px;border-radius:4px;font-size:10px;font-family:var(--mono);font-weight:500}
+.bdg-pendiente{background:var(--blue-bg);color:var(--blue);border:1px solid var(--bd2);padding:2px 8px;border-radius:4px;font-size:10px;font-family:var(--mono)}
 .bdg-na{background:var(--s3);color:var(--tx3);border:1px solid var(--bd);padding:2px 8px;border-radius:4px;font-size:10px;font-family:var(--mono)}
+.row-proforma{background:var(--amber-bg)}
 </style>
 </head>
 <body>
@@ -156,6 +203,17 @@ td:first-child,td.al{text-align:left;font-family:var(--font);font-size:12px;colo
     </div>
   </div>
   <div class="hdr-r">
+    <div class="theme-sw" role="group" aria-label="Tema">
+      <button type="button" data-mode="light" onclick="setTheme('light')" title="Modo claro">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>Claro
+      </button>
+      <button type="button" data-mode="dark" onclick="setTheme('dark')" title="Modo oscuro">
+        <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>Oscuro
+      </button>
+      <button type="button" data-mode="auto" onclick="setTheme('auto')" title="Seguir al sistema">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Auto
+      </button>
+    </div>
     <div class="live-badge"><span class="dot" id="sdot"></span><span id="stxt">estático</span></div>
     <button class="btn-cfg" onclick="toggleApi()" title="API Key">⚙</button>
     <button class="btn-ref" onclick="loadAll()">↺ Actualizar</button>
@@ -216,7 +274,7 @@ td:first-child,td.al{text-align:left;font-family:var(--font);font-size:12px;colo
         <span class="leg"><span class="leg-sq" style="background:#4f87ff"></span>Crédito</span>
         <span class="leg"><span class="leg-sq" style="background:#ef4444"></span>AP Pendiente</span>
         <span class="leg"><span class="leg-sq" style="background:#f59e0b"></span>Gastos</span>
-        <span class="leg"><span class="leg-sq" style="background:#e8edf5;border-radius:50%"></span>NETO</span>
+        <span class="leg"><span class="leg-sq" style="background:var(--tx);border-radius:50%"></span>NETO</span>
       </div>
       <div class="chart-wrap" style="height:280px"><canvas id="flowChart" role="img" aria-label="Barras apiladas entradas y salidas por semana"></canvas></div>
     </div>
@@ -225,7 +283,7 @@ td:first-child,td.al{text-align:left;font-family:var(--font);font-size:12px;colo
   <p class="sh">Detalle semanal</p>
   <div class="tbl-wrap">
     <div class="tbl-bar">
-      <span style="font-size:12px;font-weight:500;color:var(--tx2)">Semanas W20 – W31</span>
+      <span style="font-size:12px;font-weight:500;color:var(--tx2)" id="flow-range">Próximas 12 semanas</span>
       <span style="font-size:10px;color:var(--tx3);font-family:var(--mono)">MXN pesos</span>
     </div>
     <div style="overflow-x:auto">
@@ -242,13 +300,14 @@ td:first-child,td.al{text-align:left;font-family:var(--font);font-size:12px;colo
 <!-- ═══ AR ═══ -->
 <div class="tab-panel" id="tab-ar">
   <p class="sh">Cuentas por cobrar pendientes — agrupadas por semana estimada de cobro</p>
-  <div id="ar-weeks-container"><div class="no-data" style="padding:28px;text-align:center;color:var(--tx3)">Cargando...</div></div>
+  <div id="ar-weeks-container"><div class="no-data">Cargando...</div></div>
 </div>
 
 <!-- ═══ AP ═══ -->
 <div class="tab-panel" id="tab-ap">
   <p class="sh">Cuentas por pagar pendientes — agrupadas por semana</p>
-  <div id="ap-weeks-container"><div class="no-data" style="padding:28px;text-align:center;color:var(--tx3)">Cargando...</div></div>
+  <div class="mp-sum" id="mp-sum"></div>
+  <div id="ap-weeks-container"><div class="no-data">Cargando...</div></div>
 </div>
 
 <!-- ═══ CFDI ═══ -->
@@ -356,16 +415,30 @@ const STATIC={
 };
 
 // Static CFDI — AP Pagado rows where Folio Fiscal = N/A as of May 14
-// Note: B71476 now has UUID 4C18FCA7... and V07001561 is N/A (PO paid, awaiting CFDI)
 const STATIC_CFDI=[
   {fechaPago:'07/05/2026',factura:'TA2025-0313',proveedor:'CARGO Y LOGISTICA DEL CENTRO SA DE CV',total:101005,    importePagado:101005,    refSPEI:'Vacio y almacenaje LZO26 00548'},
   {fechaPago:'08/05/2026',factura:'—',           proveedor:'GRUPO NUTRISA',                        total:0,         importePagado:54975.88,  refSPEI:'Pago intereses al 30 de abril'},
   {fechaPago:'08/05/2026',factura:'V07001561',   proveedor:'CUANDA, S.A. DE C.V.',                 total:1461370.79,importePagado:1461370.79,refSPEI:'Pago F V07001561'},
 ];
 
-let flowCh=null,saldoCh=null;
+let flowCh=null,saldoCh=null,lastDash=null,redZoneRegistered=false;
+
+// ── Tema claro / oscuro / auto ──
+const darkMQ=window.matchMedia?window.matchMedia('(prefers-color-scheme: dark)'):null;
+function getThemeMode(){try{return localStorage.getItem('pf_theme')||'auto';}catch(e){return 'auto';}}
+function applyTheme(){
+  const mode=getThemeMode();
+  const dark=mode==='dark'||(mode==='auto'&&darkMQ&&darkMQ.matches);
+  document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+  document.querySelectorAll('.theme-sw button').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+  if(lastDash)renderCharts(lastDash);
+}
+function setTheme(mode){try{localStorage.setItem('pf_theme',mode);}catch(e){}applyTheme();}
+if(darkMQ){const h=()=>{if(getThemeMode()==='auto')applyTheme();};darkMQ.addEventListener?darkMQ.addEventListener('change',h):darkMQ.addListener(h);}
+function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 
 // Helpers
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function M(v,sign=false){
   const a=Math.abs(v);
   let s;
@@ -387,12 +460,18 @@ function fDate(v){
   if(!v)return'—';
   const s=String(v).trim();
   const MES=['','ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-  // DD/MM/YYYY
   if(/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(s)){const[d,m,y]=s.split('/');return d+'/'+MES[+m]+(y?'/'+(y.length===4?y.slice(2):y):'');}
-  // YYYY-MM-DD
   if(/^\d{4}-\d{2}-\d{2}/.test(s)){const p=s.split('-');return p[2]+'/'+MES[+p[1]]+'/'+(p[0].slice(2));}
   return s;
 }
+// Método de pago del CFDI → solo PPD, PUE o N/A
+function normMetodo(v){
+  const s=String(v||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(/\bPPD\b/.test(s)||s.includes('PARCIALIDADES')||s.includes('DIFERIDO'))return'PPD';
+  if(/\bPUE\b/.test(s)||s.includes('UNA SOLA EXHIBICION'))return'PUE';
+  return'N/A';
+}
+function mpBadge(m){const c=m==='PPD'?'mp-ppd':m==='PUE'?'mp-pue':'mp-na';return`<span class="mp ${c}" title="${m==='PPD'?'Pago en parcialidades o diferido — requiere complemento de pago':m==='PUE'?'Pago en una sola exhibición':'Sin método de pago (PO, proforma o no especificado)'}">${m}</span>`;}
 function catCls(c){
   if(!c)return'cat-otro';
   const l=c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -413,10 +492,8 @@ function isNomina(r){
 // ── Date helpers ──
 function parseDateStr(s){
   if(!s)return null;
-  // dd/MM/yyyy
   const m1=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if(m1)return new Date(+m1[3],+m1[2]-1,+m1[1]);
-  // yyyy-MM-dd or ISO timestamp
   const d=new Date(s);
   return isNaN(d.getTime())?null:d;
 }
@@ -430,8 +507,8 @@ function isoWeekStr(d){
 
 // ── UI ──
 function toggleApi(){const p=document.getElementById('api-panel');p.style.display=p.style.display==='flex'?'none':'flex';}
-function saveKey(){const k=document.getElementById('apiKey').value.trim();if(!k)return;localStorage.setItem('pf_k',k);document.getElementById('api-panel').style.display='none';loadAll();}
-function clearKey(){localStorage.removeItem('pf_k');document.getElementById('apiKey').value='';loadAll();}
+function saveKey(){const k=document.getElementById('apiKey').value.trim();if(!k)return;try{localStorage.setItem('pf_k',k);}catch(e){}document.getElementById('api-panel').style.display='none';loadAll();}
+function clearKey(){try{localStorage.removeItem('pf_k');}catch(e){}document.getElementById('apiKey').value='';loadAll();}
 function showErr(m){const e=document.getElementById('err');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',8000);}
 function switchTab(n,el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));el.classList.add('active');document.getElementById('tab-'+n).classList.add('active');}
 function showHelp(){alert('1. console.cloud.google.com → proyecto PA Dashboard Claude\n2. APIs y servicios → Biblioteca → "Google Sheets API" → Habilitar\n3. Credenciales → + Crear credenciales → Clave de API\n4. Editar → Restricciones de API → Google Sheets API\n5. En AMBOS sheets: Compartir → Cualquier persona con el link → Lector\n6. Pegar el key aquí y hacer clic Guardar');}
@@ -451,12 +528,11 @@ async function batchGet(id,ranges,key){
 
 // Main load
 async function loadAll(){
-  const key=localStorage.getItem('pf_k');
+  let key=null;try{key=localStorage.getItem('pf_k');}catch(e){}
   if(!key){setStatus(false);renderFlujo(STATIC);renderAR([]);renderAP([]);renderCFDI(STATIC_CFDI);renderGastos([]);return;}
 
   let dashData=STATIC, cfdiRows=STATIC_CFDI, gastosRows=[], arRows=[], apPendingRows=[];
 
-  // Single batchGet for all Pre-Dashboard data to avoid quota limits
   try{
     const vr=await batchGet(DASH_ID,[
       'WEEKLY_SUMMARY!B2',      // [0] saldo bancario
@@ -466,11 +542,10 @@ async function loadAll(){
       'GASTOS!D2:D4',           // [4] payroll config amounts
       'DATA_AR!A3:J501',        // [5] AR source data
       'DATA_AR!L3:L501',        // [6] AR Semana ISO
-      'DATA_AP!A3:S501',        // [7] AP source data
+      'DATA_AP!A3:S501',        // [7] AP source data (col O = Método Pago)
       'DATA_AP!X3:X501',        // [8] AP Semana ISO
     ],key);
 
-    // ── Weekly summary + KPIs ──
     const saldo=pMXN(vr[0].values?.[0]?.[0])||150000;
     const weeks=(vr[1].values||[]).map((r,i)=>({
       iso:   r[1]||'W'+(20+i),
@@ -483,7 +558,6 @@ async function loadAll(){
     const kpis={ar:kv[0]||0,ap:kv[1]||0,gastos:kv[2]||0,cred:kv[3]||0,neta:kv[4]||0,flags:kv[5]||0};
     dashData={saldo,weeks,kpis};
 
-    // ── Payroll config ──
     const payCfg=vr[4].values||[];
     const cS=pMXN(payCfg[0]?.[0]), cQ=pMXN(payCfg[1]?.[0]), cM=pMXN(payCfg[2]?.[0]);
     const elS=document.getElementById('pay-sem'), elQ=document.getElementById('pay-quin'), elM=document.getElementById('pay-men');
@@ -491,13 +565,11 @@ async function loadAll(){
     if(cQ&&elQ) elQ.textContent=M(cQ);
     if(cM&&elM) elM.textContent=M(cM);
 
-    // ── Gastos tab ──
     gastosRows=(vr[3].values||[])
       .filter(r=>{const raw=String(r[0]||'').trim(),num=Number(raw);return raw!==''&&Number.isInteger(num)&&num>0&&pMXN(r[3])>0;})
       .map(r=>({desc:r[1]||'',cat:r[2]||'',freq:r[5]||'',monto:pMXN(r[3]),dia:r[4]||'',iso:r[6]||''}))
       .filter(r=>!isNomina(r));
 
-    // ── AR rows ──
     const arSrc=vr[5].values||[], arIso=vr[6].values||[];
     arRows=arSrc.map((r,i)=>{
       const total=pMXN(r[8]); if(total<=0) return null;
@@ -507,7 +579,6 @@ async function loadAll(){
       return{fecha:r[0]||'',cliente:r[1]||'',oc,desc:r[4]||'',total,fechaCobro:r[9]||'',iso,isProforma:oc.toUpperCase()==='PROFORMA'};
     }).filter(Boolean);
 
-    // ── AP rows ──
     const apSrc=vr[7].values||[], apIso=vr[8].values||[];
     apPendingRows=apSrc.map((r,i)=>{
       const status=String(r[17]||'').trim().toLowerCase();
@@ -515,7 +586,7 @@ async function loadAll(){
       if(total<=0||status==='pagado') return null;
       let iso=String(apIso[i]?.[0]||'').trim();
       if(!iso){const vd=parseDateStr(String(r[18]||'').trim());if(vd)iso=isoWeekStr(vd);}
-      return{fecha:r[0]||'',factura:r[1]||'',proveedor:r[3]||'',desc:r[5]||'',total,status:r[17]||'',vence:r[18]||'',iso};
+      return{fecha:r[0]||'',factura:r[1]||'',proveedor:r[3]||'',desc:r[5]||'',total,metodo:normMetodo(r[14]),status:r[17]||'',vence:r[18]||'',iso};
     }).filter(Boolean);
 
     setStatus(true);
@@ -524,7 +595,6 @@ async function loadAll(){
     setStatus(false);
   }
 
-  // AP Pagado — separate sheet, separate call
   try{
     const apVr=await batchGet(AP_ID,['AP — Pagado!A2:X3500'],key);
     const rows=apVr[0].values||[];
@@ -547,7 +617,7 @@ async function loadAll(){
 }
 
 // ── Render Flujo ──
-function renderFlujo(d){renderKPIs(d);renderCharts(d);renderTable(d);}
+function renderFlujo(d){lastDash=d;renderKPIs(d);renderCharts(d);renderTable(d);}
 
 function renderKPIs(d){
   const cfg=[
@@ -566,13 +636,14 @@ function renderKPIs(d){
 }
 
 function renderCharts(d){
+  if(typeof Chart==='undefined')return;
   if(flowCh){flowCh.destroy();flowCh=null;}
   if(saldoCh){saldoCh.destroy();saldoCh=null;}
 
   const labels=d.weeks.map(w=>w.iso);
-  const gc='rgba(255,255,255,.06)', tc='#64748b';
+  const gc=cssVar('--chart-grid'), tc=cssVar('--chart-tick');
   const tf=v=>{const a=Math.abs(v),s=v<0?'-':'';if(a>=1e6)return s+'$'+(a/1e6).toFixed(1)+'M';if(a>=1e3)return s+'$'+Math.round(a/1e3)+'k';return s+'$'+Math.round(a);};
-  const tt={backgroundColor:'#1a2236',borderColor:'rgba(255,255,255,.1)',borderWidth:1,titleColor:'#e8edf5',bodyColor:'#94a3b8',padding:10};
+  const tt={backgroundColor:cssVar('--tt-bg'),borderColor:cssVar('--tt-bd'),borderWidth:1,titleColor:cssVar('--tt-title'),bodyColor:cssVar('--tt-body'),padding:10};
 
   flowCh=new Chart(document.getElementById('flowChart'),{
     type:'bar',
@@ -595,34 +666,21 @@ function renderCharts(d){
     }
   });
 
-  // Saldo chart with red below zero
   const spData=d.weeks.map(w=>w.sp);
   const minSP=Math.min(...spData,0);
-  const maxSP=Math.max(...spData,0);
 
   saldoCh=new Chart(document.getElementById('saldoChart'),{
     type:'line',
     data:{labels,datasets:[
-      // Positive area (blue)
-      {label:'Saldo +',data:spData,
-       borderColor:ctx=>{
-         // segment color: blue if positive, red if negative
-         return '#4f87ff';
-       },
-       segment:{
-         borderColor:ctx=>{
-           const v=ctx.p1.parsed.y;
-           return v<0?'#ef4444':'#4f87ff';
-         }
-       },
+      {label:'Saldo',data:spData,
+       borderColor:'#4f87ff',
+       segment:{borderColor:ctx=>ctx.p1.parsed.y<0?'#ef4444':'#4f87ff'},
        backgroundColor:ctx=>{
          const {ctx:c,chartArea}=ctx.chart;
          if(!chartArea)return'rgba(79,135,255,.1)';
-         // Gradient: blue above zero, red below
          const zeroY=ctx.chart.scales.y.getPixelForValue(0);
          const top=chartArea.top, bot=chartArea.bottom;
          const g=c.createLinearGradient(0,top,0,bot);
-         // ratio of where zero sits
          const zr=Math.max(0,Math.min(1,(zeroY-top)/(bot-top)));
          if(zr<=0){g.addColorStop(0,'rgba(239,68,68,.2)');g.addColorStop(1,'rgba(239,68,68,.04)');}
          else if(zr>=1){g.addColorStop(0,'rgba(79,135,255,.2)');g.addColorStop(1,'rgba(79,135,255,.04)');}
@@ -654,37 +712,39 @@ function renderCharts(d){
     }
   });
 
-  // Draw red zone below zero
-  Chart.register({
-    id:'redZone',
-    beforeDraw(chart){
-      if(chart.canvas.id!=='saldoChart')return;
-      const {ctx,chartArea,scales:{y}}=chart;
-      if(!chartArea||minSP>=0)return;
-      const zeroY=y.getPixelForValue(0);
-      if(zeroY>=chartArea.bottom)return;
-      ctx.save();
-      ctx.fillStyle='rgba(239,68,68,.07)';
-      ctx.fillRect(chartArea.left,zeroY,chartArea.right-chartArea.left,chartArea.bottom-zeroY);
-      ctx.restore();
-    }
-  });
+  if(!redZoneRegistered){
+    Chart.register({
+      id:'redZone',
+      beforeDraw(chart){
+        if(chart.canvas.id!=='saldoChart')return;
+        const {ctx,chartArea,scales:{y}}=chart;
+        if(!chartArea)return;
+        const zeroY=y.getPixelForValue(0);
+        if(zeroY>=chartArea.bottom)return;
+        ctx.save();
+        ctx.fillStyle='rgba(239,68,68,.07)';
+        ctx.fillRect(chartArea.left,zeroY,chartArea.right-chartArea.left,chartArea.bottom-zeroY);
+        ctx.restore();
+      }
+    });
+    redZoneRegistered=true;
+  }
 }
 
 function renderTable(d){
   document.getElementById('flow-tbody').innerHTML=d.weeks.map((w,i)=>`
     <tr class="${i===0?'cur':''}">
-      <td class="al">${w.lunes}<span class="bdg ${i===0?'bdg-blue':'bdg-gray'}" style="margin-left:6px">${w.iso}${i===0?' · actual':''}</span></td>
-      <td style="color:#10b981">${w.inAR>0?M(w.inAR):'—'}</td>
-      <td style="color:#4f87ff">${w.inCred>0?M(w.inCred):'—'}</td>
-      <td style="color:#ef4444">${w.outAP>0?M(w.outAP):'—'}</td>
-      <td style="color:#f59e0b">${M(w.outG)}</td>
+      <td class="al">${esc(w.lunes)}<span class="bdg ${i===0?'bdg-blue':'bdg-gray'}" style="margin-left:6px">${esc(w.iso)}${i===0?' · actual':''}</span></td>
+      <td style="color:var(--green)">${w.inAR>0?M(w.inAR):'—'}</td>
+      <td style="color:var(--blue)">${w.inCred>0?M(w.inCred):'—'}</td>
+      <td style="color:var(--red)">${w.outAP>0?M(w.outAP):'—'}</td>
+      <td style="color:var(--amber)">${M(w.outG)}</td>
       <td class="${w.neto>=0?'pos':'neg'}">${M(w.neto,true)}</td>
       <td class="${w.sp>=0?'teal-v':'teal-n'}">${M(w.sp)}</td>
     </tr>`).join('');
+  if(d.weeks.length){document.getElementById('flow-range').textContent='Semanas '+d.weeks[0].iso+' – '+d.weeks[d.weeks.length-1].iso;}
 }
 
-// ── Global: ISO week string → "DD/MM – DD/MM" date range ──
 function isoWeekToRange(isoStr){
   const m=isoStr.match(/(\d{4})-W(\d{2})/);
   if(!m)return'';
@@ -699,84 +759,55 @@ function isoWeekToRange(isoStr){
   const fmt=d=>`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
   return`${fmt(mon)} – ${fmt(sun)}`;
 }
+function shortIsoLabel(iso){return iso.replace(/^\d{4}-/,'');}
 
 // ── Render AR tab ──
 function renderAR(rows){
   const container=document.getElementById('ar-weeks-container');
-
-  // Static fallback with current AR data
   if(rows.length===0){
     rows=[
       {fecha:'23/04/2026',cliente:'NUTRISA',oc:'P343800',  desc:'Granel Mango Tamborines / Cacahuate / Mix Mexicano', total:88781.18,  fechaCobro:'15/05/2026',iso:'2026-W20'},
       {fecha:'25/04/2026',cliente:'NUTRISA',oc:'P339916',  desc:'Granel Aros Dzno / Mango Chamoy / Cholula',          total:275297.40, fechaCobro:'15/05/2026',iso:'2026-W20'},
       {fecha:'25/04/2026',cliente:'NUTRISA',oc:'P345106',  desc:'Granel Aros / Mango Chamoy / Cholula (OC grande)',   total:6912000,   fechaCobro:'22/05/2026',iso:'2026-W21'},
       {fecha:'07/05/2026',cliente:'NUTRISA',oc:'PROFORMA', desc:'78 pallets Osos Franks',                             total:3014750,   fechaCobro:'22/05/2026',iso:'2026-W21',isProforma:true},
-      {fecha:'07/05/2026',cliente:'NUTRISA',oc:'P345290',  desc:'Granel Mango / Chamoy / Cholula adicional',          total:2770000,   fechaCobro:'29/05/2026',iso:'2026-W22'},
-      {fecha:'01/05/2026',cliente:'NUTRISA',oc:'P343784',  desc:'Granel Mix Cholula',                                 total:107000,    fechaCobro:'06/06/2026',iso:'2026-W23'},
-      {fecha:'01/05/2026',cliente:'NUTRISA',oc:'P343785',  desc:'Granel Mix Cholula adicional',                       total:131464,    fechaCobro:'06/06/2026',iso:'2026-W23'},
-      {fecha:'09/05/2026',cliente:'NUTRISA',oc:'P345092',  desc:'Granel surtido Nutrisa',                             total:207000,    fechaCobro:'13/06/2026',iso:'2026-W24'},
-      {fecha:'09/05/2026',cliente:'NUTRISA',oc:'PROFORMA', desc:'Mix Cholula x3 lotes',                               total:2410767,   fechaCobro:'20/06/2026',iso:'2026-W25',isProforma:true},
-      {fecha:'09/05/2026',cliente:'NUTRISA',oc:'PROFORMA', desc:'Mix Cholula x3 lotes (2do envío)',                   total:2205000,   fechaCobro:'27/06/2026',iso:'2026-W26',isProforma:true},
-      {fecha:'09/05/2026',cliente:'NUTRISA',oc:'PROFORMA', desc:'Mix Cholula x3 lotes (3er envío)',                   total:2410767,   fechaCobro:'04/07/2026',iso:'2026-W27',isProforma:true},
     ];
   }
-
   if(rows.length===0){container.innerHTML='<div class="no-data">Sin cuentas por cobrar</div>';return;}
 
-  // Group by ISO week
   const weekMap={}, weekOrder=[];
-  rows.forEach(r=>{
-    const w=r.iso||'Sin semana';
-    if(!weekMap[w]){weekMap[w]=[];weekOrder.push(w);}
-    weekMap[w].push(r);
-  });
-  weekOrder.sort((a,b)=>{
-    if(a==='Sin semana')return 1; if(b==='Sin semana')return -1;
-    return a.localeCompare(b);
-  });
+  rows.forEach(r=>{const w=r.iso||'Sin semana';if(!weekMap[w]){weekMap[w]=[];weekOrder.push(w);}weekMap[w].push(r);});
+  weekOrder.sort((a,b)=>{if(a==='Sin semana')return 1;if(b==='Sin semana')return -1;return a.localeCompare(b);});
 
   container.innerHTML=weekOrder.map(iso=>{
     const wRows=weekMap[iso];
     const weekTotal=wRows.reduce((s,r)=>s+r.total,0);
-    const shortIso=iso.replace('2026-','');
-    const dateRange=isoWeekToRange(iso);
-
     const rowsHtml=wRows.map(r=>{
       const isProforma=r.isProforma||(r.oc||'').toUpperCase()==='PROFORMA';
       const ocDisplay=isProforma
         ?`<span style="font-family:var(--mono);font-size:11px;color:var(--amber)">PROFORMA</span>`
-        :`<span style="font-family:var(--mono);font-size:11px;color:var(--tx2)">${r.oc||'—'}</span>`;
-      const clienteShort=(r.cliente||'').length>20?(r.cliente||'').slice(0,18)+'…':r.cliente||'—';
-      const rowStyle=isProforma?'background:rgba(245,158,11,.04)':'';
-      return `<tr style="${rowStyle}">
-        <td class="al" style="font-family:var(--mono);font-size:11px;color:var(--tx3)">${fDate(r.fecha)}</td>
+        :`<span style="font-family:var(--mono);font-size:11px;color:var(--tx2)">${esc(r.oc||'—')}</span>`;
+      const cl=r.cliente||'—';
+      const clienteShort=cl.length>20?cl.slice(0,18)+'…':cl;
+      return `<tr class="${isProforma?'row-proforma':''}">
+        <td class="al" style="font-family:var(--mono);font-size:11px;color:var(--tx3)">${esc(fDate(r.fecha))}</td>
         <td class="al">${ocDisplay}</td>
-        <td class="al" style="font-weight:500">${clienteShort}</td>
-        <td class="al" style="font-size:11px;color:var(--tx3);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.desc||'—'}</td>
+        <td class="al" style="font-weight:500">${esc(clienteShort)}</td>
+        <td class="al" style="font-size:11px;color:var(--tx3);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.desc||'—')}</td>
         <td style="color:var(--green);font-weight:500">${M(r.total)}</td>
       </tr>`;
     }).join('');
-
     return `<div class="ap-week">
       <div class="ap-week-hd">
-        <span class="ap-week-iso">${shortIso}</span>
-        <span class="ap-week-dates">${dateRange}</span>
+        <span class="ap-week-iso">${esc(shortIsoLabel(iso))}</span>
+        <span class="ap-week-dates">${isoWeekToRange(iso)}</span>
         <span class="ap-week-total" style="color:var(--green)">${M(weekTotal)}</span>
       </div>
-      <div class="ap-week-table">
-        <div style="overflow-x:auto">
-          <table>
-            <thead><tr>
-              <th class="al">Fecha</th>
-              <th class="al">No. OC / PO</th>
-              <th class="al">Cliente</th>
-              <th class="al">Descripción</th>
-              <th>Total</th>
-            </tr></thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        </div>
-      </div>
+      <div class="ap-week-table"><div style="overflow-x:auto">
+        <table>
+          <thead><tr><th class="al">Fecha</th><th class="al">No. OC / PO</th><th class="al">Cliente</th><th class="al">Descripción</th><th>Total</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div></div>
     </div>`;
   }).join('');
 }
@@ -784,92 +815,63 @@ function renderAR(rows){
 // ── Render AP tab ──
 function renderAP(rows){
   const container=document.getElementById('ap-weeks-container');
-
-  // Use static data when no live data
+  const sum=document.getElementById('mp-sum');
   if(rows.length===0){
-    // Static AP from live sheet read
     rows=[
-      {fecha:'06/05/2026',factura:'PROFORMA',proveedor:'ALIMENTOS PROMAIZ',    desc:'Churrito Nopal Habanero',         total:360000,    status:'',         vence:'15/05/2026',iso:'2026-W20'},
-      {fecha:'11/05/2026',factura:'PROFORMA',proveedor:'Botanas FrimeX',        desc:'Papa Frita Limón 2.5kg',          total:590490,    status:'',         vence:'15/05/2026',iso:'2026-W20'},
-      {fecha:'08/05/2026',factura:'PROFORMA',proveedor:'GRACOS',               desc:'Doypack Botamix + Cholula',       total:360000,    status:'Pendiente',vence:'22/05/2026',iso:'2026-W21'},
-      {fecha:'08/05/2026',factura:'PROFORMA',proveedor:'GRACOS',               desc:'Doypack Cholula',                 total:360000,    status:'Pendiente',vence:'22/05/2026',iso:'2026-W21'},
-      {fecha:'06/05/2026',factura:'PROFORMA',proveedor:'ALIMENTOS PROMAIZ',    desc:'Churrito Nopal Habanero',         total:360000,    status:'',         vence:'22/05/2026',iso:'2026-W21'},
-      {fecha:'13/05/2026',factura:'PROFORMA',proveedor:'GM GRUPO MEDESA',      desc:'',                                total:210000,    status:'',         vence:'22/05/2026',iso:'2026-W21'},
-      {fecha:'08/05/2026',factura:'CPI330',  proveedor:'SUSANA PANALES ESPINO',desc:'Flete LZC-Toluca Mango',          total:53760,     status:'Pendiente',vence:'22/05/2026',iso:'2026-W21'},
-      {fecha:'11/05/2026',factura:'D6448',   proveedor:'CHILIGRIN',            desc:'Extra + Chilidulce',              total:248386.59, status:'Pendiente',vence:'27/05/2026',iso:'2026-W22'},
-      {fecha:'08/05/2026',factura:'ABMEDF96532',proveedor:'LAB. ABC QUIMICA', desc:'Análisis Goma Osos Franks',        total:5452,      status:'Pendiente',vence:'27/05/2026',iso:'2026-W22'},
-      {fecha:'28/04/2026',factura:'MX5800860',proveedor:'ULINE',               desc:'Bolsas Polietileno 8x12',         total:7245.13,   status:'Pendiente',vence:'27/05/2026',iso:'2026-W22'},
-      {fecha:'12/05/2026',factura:'B53252',  proveedor:'Corrugados Fuertes',   desc:'Charolas cartón corrugado',       total:355314.09, status:'Pendiente',vence:'27/05/2026',iso:'2026-W22'},
-      {fecha:'07/05/2026',factura:'TMD30198',proveedor:'99 MINUTOS.COM',       desc:'Servicios Transportación Abr',    total:95497,     status:'',         vence:'25/05/2026',iso:'2026-W22'},
-      {fecha:'08/05/2026',factura:'PROFORMA',proveedor:'Corrugados Fuertes',   desc:'Charolas Mango Chamoy',           total:150000,    status:'Pendiente',vence:'27/05/2026',iso:'2026-W22'},
-      {fecha:'13/05/2026',factura:'PROFORMA',proveedor:'GM GRUPO MEDESA',      desc:'',                                total:170000,    status:'',         vence:'27/05/2026',iso:'2026-W22'},
-      {fecha:'06/05/2026',factura:'TTB554',  proveedor:'GM GRUPO MEDESA',      desc:'Cacahuate Salado/Enchilado',      total:14263.88,  status:'',         vence:'01/06/2026',iso:'2026-W23'},
-      {fecha:'12/05/2026',factura:'MX5828580',proveedor:'ULINE',               desc:'Bolsas Polietileno 24x30',        total:13622.83,  status:'Pendiente',vence:'12/06/2026',iso:'2026-W24'},
-      {fecha:'08/05/2026',factura:'OC00014', proveedor:'GRUPO KUPINZ',         desc:'Materiales limpieza/protección',  total:60379.56,  status:'',         vence:'08/06/2026',iso:'2026-W24'},
-      {fecha:'06/04/2026',factura:'OC00013', proveedor:'GRUPO KUPINZ',         desc:'Limpieza e insumos varios',       total:30662.45,  status:'',         vence:'15/05/2026',iso:'2026-W20'},
-      {fecha:'02/03/2026',factura:'OC00012', proveedor:'GRUPO KUPINZ',         desc:'Material higiene industrial',     total:57281.98,  status:'',         vence:'15/05/2026',iso:'2026-W20'},
-      {fecha:'08/05/2026',factura:'PROFORMA',proveedor:'CHILIGRIN',            desc:'Extra + Chilidulce',              total:248386.59, status:'Pendiente',vence:'12/06/2026',iso:'2026-W24'},
+      {fecha:'08/05/2026',factura:'CPI330',  proveedor:'SUSANA PANALES ESPINO',desc:'Flete LZC-Toluca Mango',     total:53760,     metodo:'PPD',status:'Pendiente',vence:'22/05/2026',iso:'2026-W21'},
+      {fecha:'11/05/2026',factura:'D6448',   proveedor:'CHILIGRIN',            desc:'Extra + Chilidulce',         total:248386.59, metodo:'PPD',status:'Pendiente',vence:'27/05/2026',iso:'2026-W22'},
+      {fecha:'28/04/2026',factura:'MX5800860',proveedor:'ULINE',               desc:'Bolsas Polietileno 8x12',    total:7245.13,   metodo:'PUE',status:'Pendiente',vence:'27/05/2026',iso:'2026-W22'},
+      {fecha:'08/05/2026',factura:'PROFORMA',proveedor:'Corrugados Fuertes',   desc:'Charolas Mango Chamoy',      total:150000,    metodo:'N/A',status:'Pendiente',vence:'27/05/2026',iso:'2026-W22'},
     ];
   }
+  if(rows.length===0){container.innerHTML='<div class="no-data">Sin facturas pendientes</div>';sum.innerHTML='';return;}
 
-  if(rows.length===0){container.innerHTML='<div class="no-data">Sin facturas pendientes</div>';return;}
+  // Resumen por método de pago
+  const tot={PPD:[0,0],PUE:[0,0],'N/A':[0,0]};
+  rows.forEach(r=>{const m=r.metodo||'N/A';tot[m][0]++;tot[m][1]+=r.total;});
+  sum.innerHTML='Método de pago:'+['PPD','PUE','N/A'].map(m=>`<span style="display:inline-flex;align-items:center;gap:5px">${mpBadge(m)}<span style="font-family:var(--mono)">${tot[m][0]} · ${M(tot[m][1])}</span></span>`).join('');
 
-  // Group by ISO week
-  const weekMap={};
-  const weekOrder=[];
-  rows.forEach(r=>{
-    const w=r.iso||'Sin semana';
-    if(!weekMap[w]){weekMap[w]=[];weekOrder.push(w);}
-    weekMap[w].push(r);
-  });
-  // Sort weeks
-  weekOrder.sort((a,b)=>{
-    if(a==='Sin semana')return 1; if(b==='Sin semana')return -1;
-    return a.localeCompare(b);
-  });
+  const weekMap={}, weekOrder=[];
+  rows.forEach(r=>{const w=r.iso||'Sin semana';if(!weekMap[w]){weekMap[w]=[];weekOrder.push(w);}weekMap[w].push(r);});
+  weekOrder.sort((a,b)=>{if(a==='Sin semana')return 1;if(b==='Sin semana')return -1;return a.localeCompare(b);});
 
   container.innerHTML=weekOrder.map(iso=>{
     const wRows=weekMap[iso];
     const weekTotal=wRows.reduce((s,r)=>s+r.total,0);
-    const shortIso=iso.replace('2026-','');
-    const dateRange=isoWeekToRange(iso);
-
     const rowsHtml=wRows.map(r=>{
       const isProforma=(r.factura||'').toUpperCase()==='PROFORMA';
       const statusBdg=isProforma
         ?'<span class="bdg-proforma">PROFORMA</span>'
         :r.status==='Pendiente'?'<span class="bdg-pendiente">Pendiente</span>'
-        :r.status?`<span class="bdg-na">${r.status}</span>`:'<span class="bdg-na">N/A</span>';
-      const rowStyle=isProforma?'background:rgba(245,158,11,.06)':'';
-      const provShort=r.proveedor.length>28?r.proveedor.slice(0,26)+'…':r.proveedor;
-      return `<tr style="${rowStyle}">
-        <td class="al" style="font-family:var(--mono);font-size:11px;color:var(--tx3)">${fDate(r.fecha)}</td>
-        <td class="al" style="font-family:var(--mono);font-size:11px;${isProforma?'color:var(--amber)':''}">${r.factura}</td>
-        <td class="al">${provShort}</td>
-        <td class="al" style="font-size:11px;color:var(--tx3);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.desc||'—'}</td>
+        :r.status?`<span class="bdg-na">${esc(r.status)}</span>`:'<span class="bdg-na">N/A</span>';
+      const prov=r.proveedor||'';
+      const provShort=prov.length>28?prov.slice(0,26)+'…':prov;
+      return `<tr class="${isProforma?'row-proforma':''}">
+        <td class="al" style="font-family:var(--mono);font-size:11px;color:var(--tx3)">${esc(fDate(r.fecha))}</td>
+        <td class="al" style="font-family:var(--mono);font-size:11px;${isProforma?'color:var(--amber)':''}">${esc(r.factura)}</td>
+        <td class="al">${esc(provShort)}</td>
+        <td class="al" style="font-size:11px;color:var(--tx3);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.desc||'—')}</td>
         <td>${M(r.total)}</td>
-        <td class="al">${fDate(r.vence)}</td>
+        <td class="ac">${mpBadge(r.metodo||'N/A')}</td>
+        <td class="al">${esc(fDate(r.vence))}</td>
         <td>${statusBdg}</td>
       </tr>`;
     }).join('');
-
     return `<div class="ap-week">
       <div class="ap-week-hd">
-        <span class="ap-week-iso">${shortIso}</span>
-        <span class="ap-week-dates">${dateRange}</span>
+        <span class="ap-week-iso">${esc(shortIsoLabel(iso))}</span>
+        <span class="ap-week-dates">${isoWeekToRange(iso)}</span>
         <span class="ap-week-total">${M(weekTotal)}</span>
       </div>
-      <div class="ap-week-table">
-        <div style="overflow-x:auto">
-          <table>
-            <thead><tr>
-              <th class="al">Fecha</th><th class="al">Factura</th><th class="al">Proveedor</th>
-              <th class="al">Descripción</th><th>Total</th><th class="al">Vencimiento</th><th class="al">Status</th>
-            </tr></thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        </div>
-      </div>
+      <div class="ap-week-table"><div style="overflow-x:auto">
+        <table>
+          <thead><tr>
+            <th class="al">Fecha</th><th class="al">Factura</th><th class="al">Proveedor</th>
+            <th class="al">Descripción</th><th>Total</th><th class="ac">Método</th><th class="al">Vencimiento</th><th class="al">Status</th>
+          </tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div></div>
     </div>`;
   }).join('');
 }
@@ -885,12 +887,12 @@ function renderCFDI(rows){
     return;
   }
   tbody.innerHTML=rows.map(r=>`<tr>
-    <td class="al">${fDate(r.fechaPago)}</td>
-    <td class="al" style="font-family:var(--mono);font-size:11px">${r.factura}</td>
-    <td class="al">${r.proveedor}</td>
+    <td class="al">${esc(fDate(r.fechaPago))}</td>
+    <td class="al" style="font-family:var(--mono);font-size:11px">${esc(r.factura)}</td>
+    <td class="al">${esc(r.proveedor)}</td>
     <td>${r.total>0?M(r.total):'—'}</td>
     <td style="color:var(--green)">${r.importePagado>0?M(r.importePagado):'—'}</td>
-    <td class="al" style="font-family:var(--mono);font-size:10px;color:var(--tx3);max-width:200px;overflow:hidden;text-overflow:ellipsis">${r.refSPEI}</td>
+    <td class="al" style="font-family:var(--mono);font-size:10px;color:var(--tx3);max-width:200px;overflow:hidden;text-overflow:ellipsis">${esc(r.refSPEI)}</td>
   </tr>`).join('');
 }
 
@@ -906,20 +908,16 @@ function renderGastos(rows){
   const total=rows.reduce((a,r)=>a+r.monto,0);
   ttl.textContent='Total: '+M(total);
   tbody.innerHTML=rows.map(r=>`<tr>
-    <td class="al">${r.desc}</td>
-    <td class="al"><span class="cat ${catCls(r.cat)}">${r.cat||'Otro'}</span></td>
-    <td class="al" style="color:var(--tx3);font-size:11px">${r.freq||'—'}</td>
-    <td class="al" style="font-family:var(--mono);font-size:11px;color:var(--tx3)">${r.iso||'—'}</td>
+    <td class="al">${esc(r.desc)}</td>
+    <td class="al"><span class="cat ${catCls(r.cat)}">${esc(r.cat||'Otro')}</span></td>
+    <td class="al" style="color:var(--tx3);font-size:11px">${esc(r.freq||'—')}</td>
+    <td class="al" style="font-family:var(--mono);font-size:11px;color:var(--tx3)">${esc(r.iso||'—')}</td>
     <td>${M(r.monto)}</td>
   </tr>`).join('');
 }
 
-// Wait for full page load (ensures Chart.js CDN is ready) then auto-load
-if(document.readyState==='complete'){
-  loadAll();
-}else{
-  window.addEventListener('load', loadAll);
-}
+applyTheme();
+if(document.readyState==='complete'){loadAll();}else{window.addEventListener('load',loadAll);}
 </script>
 </body>
 </html>
